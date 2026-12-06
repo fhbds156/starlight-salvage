@@ -213,9 +213,25 @@ function playFor(world, seconds) {
 export function stageShot(name, world) {
   world.reset();
   if (name === 'scan') {
-    playFor(world, 24);
-    // Fire only when a ring really goes out: the cooldown may still be
-    // running from an autopilot scan, and a denied scan shows no ring.
+    // Catch a scan the autopilot itself fires mid-game: play until a fresh
+    // ring is out and the log's newest line is a scan that answered, with
+    // finds already behind it — instead of scanning on a fixed clock into
+    // an empty log. The pilot reveals a site the moment one is in range,
+    // so a staged scan fired later only ever finds an empty scope.
+    // Falls back to 300 seconds, then fires one anyway.
+    for (let t = 0; t < 300; t += 0.5) {
+      playFor(world, 0.5);
+      const state = world.state;
+      const top = state.log[0];
+      const freshRing = state.scan.ringAge >= 0 && state.scan.ringAge < 0.6;
+      const answered = top && top.text.startsWith('Scan:') && !top.text.includes('nothing new');
+      if (state.discoveries >= 2 && freshRing && answered) {
+        // Let the ring expand a little more, then capture mid-pulse.
+        for (let i = 0; i < 14; i += 1) world.step(STEP, { turn: 0, thrusting: false, braking: false });
+        return { screen: 'play' };
+      }
+      if (state.over) break;
+    }
     for (let tries = 0; tries < 24; tries += 1) {
       if (world.requestScan() & EVENT_SCAN) break;
       playFor(world, 0.5);
@@ -244,16 +260,25 @@ export function stageShot(name, world) {
     playFor(world, 400);
     return { screen: world.state.over ? 'over' : 'play' };
   }
-  // Cover: play until the frame is worth showing — a couple of finds in the
-  // log and the ship beside a planet or a station — instead of trusting a
-  // fixed clock time to land on a good moment. Falls back to 60 seconds.
+  // Cover: play until the frame is worth showing — several finds in the
+  // log, a healthy credit figure, the ship beside a planet and actually
+  // moving (flame on, or fast enough that the trail reads) — instead of
+  // trusting a fixed clock time to land on a good moment. Falls back to
+  // 120 seconds, taking whatever the run has reached by then.
   if (name === 'cover') {
     for (let t = 0; t < 120; t += 0.5) {
-      playFor(world, 0.5);
+      let thrusting = false;
+      let speed = 0;
+      for (let i = 0; i < Math.floor(0.5 / STEP); i += 1) {
+        const controls = pilotStep(world);
+        thrusting = controls.thrusting;
+        const events = world.step(STEP, controls);
+        speed = Math.hypot(world.state.ship.vx, world.state.ship.vy);
+        if (events & EVENT_OVER) break;
+      }
       const state = world.state;
       const nearPlanet = state.map.planets.some((p) => Math.hypot(p.x - state.ship.x, p.y - state.ship.y) < 430);
-      const nearStation = state.map.stations.some((s) => Math.hypot(s.x - state.ship.x, s.y - state.ship.y) < 420);
-      if (state.discoveries >= 2 && (nearPlanet || nearStation)) {
+      if (state.discoveries >= 3 && state.credits >= 200 && nearPlanet && (thrusting || speed > 110)) {
         // And no rock sitting on the ship: the cover must show the ship.
         const rockOnShip = state.map.asteroids.some((r) => Math.hypot(r.x - state.ship.x, r.y - state.ship.y) < r.radius + 130);
         if (!rockOnShip) break;

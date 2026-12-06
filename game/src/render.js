@@ -92,6 +92,31 @@ export function createRenderer(canvas) {
     circle(x, y, system.starRadius * 0.72, '#fff7e0');
   }
 
+  /** A map label that always stays readable: clamped inside the play area
+   * (below the top bar, inside the screen edges), skipped when it would
+   * sit under the discovery log panel, and backed by a dim pill so it
+   * reads over bright planets. Returns false when the label was skipped. */
+  function drawMapLabel(textContent, x, y, font, colour) {
+    context.font = font;
+    const w = context.measureText(textContent).width;
+    const cx = Math.min(Math.max(x, w / 2 + 10), VIEW.width - w / 2 - 10);
+    const cy = Math.min(Math.max(y, 76), VIEW.height - 10);
+    // Keep labels clear of the bottom-right control cluster (y 655-710,
+    // x 1000-1268): a label anchored there would sit on the buttons.
+    const cyButtons = cx > 1000 && cy > 648 ? 648 : cy;
+    // Under the log panel the text would be unreadable: skip it.
+    const panel = { x0: 958, y0: 58, x1: 1272, y1: 302 };
+    if (cx + w / 2 + 6 > panel.x0 && cx - w / 2 - 6 < panel.x1 && cyButtons - 14 < panel.y1 && cyButtons > panel.y0) return false;
+    context.fillStyle = 'rgba(5, 7, 15, 0.55)';
+    context.beginPath();
+    context.roundRect(cx - w / 2 - 6, cyButtons - 15, w + 12, 20, 5);
+    context.fill();
+    context.fillStyle = colour;
+    context.textAlign = 'center';
+    context.fillText(textContent, cx, cyButtons);
+    return true;
+  }
+
   function drawPlanet(planet, cam, elapsed) {
     const x = planet.x - cam.x;
     const y = planet.y - cam.y;
@@ -180,10 +205,7 @@ export function createRenderer(canvas) {
       context.ellipse(x, y, planet.radius * 1.72, planet.radius * 0.42, -0.18, 0, Math.PI * 2);
       context.stroke();
     }
-    context.fillStyle = PALETTE.muted;
-    context.font = `600 15px ${'system-ui, sans-serif'}`;
-    context.textAlign = 'center';
-    context.fillText(planet.name, x, y + planet.radius + 24);
+    drawMapLabel(planet.name, x, y + planet.radius + 24, `600 15px ${'system-ui, sans-serif'}`, PALETTE.muted);
   }
 
   function drawStation(station, cam, elapsed, docked) {
@@ -217,16 +239,7 @@ export function createRenderer(canvas) {
     circle(x, y, 4, '#11141b');
     const blink = Math.sin(elapsed * 4) > 0;
     if (blink) circle(x + station.radius, y, 3, '#7fe3a8');
-    context.fillStyle = PALETTE.text;
-    context.font = `600 14px ${'system-ui, sans-serif'}`;
-    context.textAlign = 'center';
-    context.fillText(station.name, x, y + station.radius + 22);
-  }
-
-  /** A label's height above its marker, dropped below it when the marker
-   * sits under the top bar: labels never hide behind the HUD. */
-  function labelY(y) {
-    return y - 18 < 70 ? y + 28 : y - 18;
+    drawMapLabel(station.name, x, y + station.radius + 22, `600 14px ${'system-ui, sans-serif'}`, PALETTE.text);
   }
 
   function drawSite(site, cam) {
@@ -244,21 +257,12 @@ export function createRenderer(canvas) {
     context.fillRect(-s / 2, -s / 2, s, s);
     context.strokeRect(-s / 2, -s / 2, s, s);
     context.restore();
-    // The diamond always draws; its label is skipped when the site sits
-    // behind the discovery log panel, where the text would be unreadable.
-    const underLog = x > 920 && y < 300;
-    if (!underLog) {
-      if (site.found) {
-        context.fillStyle = '#8be9a8';
-        context.font = `700 13px ${'system-ui, sans-serif'}`;
-        context.textAlign = 'center';
-        context.fillText('✓', x, labelY(y));
-      } else {
-        context.fillStyle = PALETTE.text;
-        context.font = `600 13px ${'system-ui, sans-serif'}`;
-        context.textAlign = 'center';
-        context.fillText(site.name, x, labelY(y));
-      }
+    // The diamond always draws; the label is placed by the shared helper,
+    // which keeps it off the top bar and out from under the log panel.
+    if (site.found) {
+      drawMapLabel('✓', x, y - 18, `700 13px ${'system-ui, sans-serif'}`, '#8be9a8');
+    } else {
+      drawMapLabel(site.name, x, y - 18, `600 13px ${'system-ui, sans-serif'}`, PALETTE.text);
     }
   }
 

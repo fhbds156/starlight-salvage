@@ -9,7 +9,7 @@ import { formatClock } from './log.js';
 
 const BAR = { height: 56 };
 const LOG = { x: 972, y: 72, width: 292, maxEntries: 6 };
-const MAP = { x: 16, y: 720 - 16 - 132, width: 212, height: 132 };
+const MAP = { x: 16, y: 720 - 16 - 148, width: 212, height: 148, areaHeight: 132 };
 const BUTTONS = { scan: { w: 150, h: 44 }, small: { w: 44, h: 44 }, gap: 10 };
 
 function cachedLabel(prefix) {
@@ -145,7 +145,7 @@ export function createHud(canvas, view) {
     text('T-' + clockLabel(formatClock(state.clockLeft)), VIEW.width - 18, 40, 26, low ? PALETTE.danger : PALETTE.text, 'right', 700);
 
     if (state.docked) text('DOCKED — refuelling', 700, 24, 13, PALETTE.credits, 'left', 700);
-    if (state.fuel < 15 && !state.docked) text('LOW FUEL — press R for the rescue tug', VIEW.width / 2, BAR.height + 22, 15, PALETTE.fuelLow, 'center', 700);
+    if (state.fuel < 25 && !state.docked) text('LOW FUEL — dock at a station, or press R for the rescue tug', VIEW.width / 2, BAR.height + 22, 15, PALETTE.fuelLow, 'center', 700);
   }
 
   function drawLog(state) {
@@ -184,7 +184,7 @@ export function createHud(canvas, view) {
     context.lineWidth = 1;
     context.stroke();
     const sx = MAP.width / 4200;
-    const sy = MAP.height / 2800;
+    const sy = MAP.areaHeight / 2800;
     const px = (x) => MAP.x + x * sx;
     const py = (y) => MAP.y + y * sy;
     for (const system of SYSTEMS) {
@@ -216,6 +216,11 @@ export function createHud(canvas, view) {
     context.fill();
     context.strokeStyle = 'rgba(255,255,255,0.6)';
     context.strokeRect(px(state.ship.x) - 6, py(state.ship.y) - 6, 12, 12);
+    // Legend, in the strip below the map: what each mark means.
+    context.fillStyle = PALETTE.dim;
+    context.font = `400 10px ${FONT}`;
+    context.textAlign = 'left';
+    context.fillText('◆ site    ▣ station    □ you', MAP.x + 8, MAP.y + MAP.height - 8);
   }
 
   function buttonRects() {
