@@ -32,9 +32,12 @@ synthesised in code.
 
 Fuel and time make every route a decision: thrusting burns fuel, stations
 refuel for credits, and the richest finds — the SS Meridian, the Choir
-Stone — wait in the far Pale Verge. A scan answers what is near; a survey
-hold beside a site logs the find and pays salvage. A nav beacon in Vela
-Drift lights up the far system on the minimap. Asteroids hurt; the rescue
+Stone — wait in the far Pale Verge, behind a denser asteroid belt. A scan
+answers what is near; a survey hold beside a site logs the find and pays
+salvage. A nav beacon in Vela Drift lights up the far system on the minimap,
+an Ancient Relay lights every hidden site at once, and a Warp Gate throws
+you straight to the Verge — if you dare cross the belt to reach it. A
+Shield Cell eats one asteroid hit for you. Asteroids hurt; the rescue
 tug costs half your credits.
 
 All art is procedural canvas drawing (stars, nebulae, banded planets,

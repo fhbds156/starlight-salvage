@@ -69,7 +69,7 @@ export const PICKUP = {
 };
 
 /** Score: credits plus a bonus per discovery and per hull point left. */
-export const SCORE = { perDiscovery: 25, perHull: 1 };
+export const SCORE = { perDiscovery: 25, perHull: 1, shieldKept: 10 };
 
 export const PALETTE = {
   backdrop: '#05070f',
@@ -115,21 +115,27 @@ export const STATIONS = [
 /**
  * Survey sites. `value` is credits on survey; `fuel` is fuel granted instead
  * of credits (a cache). `reveals` names the system a beacon uncovers on the
- * minimap. `blurb` is the log line the survey writes.
+ * minimap; `revealsAll` lights every hidden site on the scope; `warp` throws
+ * the ship to the given point; `shield` arms one free asteroid hit. `blurb`
+ * is the log line the survey writes.
  */
 export const SITES = [
   { id: 'kestrel', name: 'Wreck of the Kestrel', system: 'ember', x: 1420, y: 1620, value: 60, blurb: 'Kestrel wreck: flight recorder intact, black-box data sold.' },
   { id: 'ember-cache', name: 'Ember Cache', system: 'ember', x: 700, y: 1720, fuel: 40, blurb: 'Ember cache: sealed fuel drums, still good.' },
+  { id: 'shield', name: 'Shield Cell', system: 'ember', x: 980, y: 1780, value: 40, shield: true, blurb: 'Shield Cell: a charged lattice — it will eat one asteroid hit for you.' },
   { id: 'beacon', name: 'Nav Beacon V-2', system: 'vela', x: 1780, y: 1020, value: 80, reveals: 'pale', blurb: 'Nav Beacon V-2: its charts light up the Pale Verge.' },
   { id: 'anomaly', name: 'Vela Anomaly', system: 'vela', x: 2560, y: 1560, value: 120, blurb: 'Vela Anomaly: a signal that answers back, in prime numbers.' },
   { id: 'debris', name: 'Driftworks Debris', system: 'vela', x: 2120, y: 1980, value: 70, blurb: 'Driftworks debris: reactor shielding, worth good salvage.' },
-  { id: 'meridian', name: 'SS Meridian', system: 'pale', x: 3620, y: 1180, value: 220, blurb: 'SS Meridian: a sleeper ship, crew logs untouched for a century.' },
-  { id: 'choir', name: 'The Choir Stone', system: 'pale', x: 3300, y: 1820, value: 350, blurb: 'The Choir Stone: it hums one note, and the note is a map.' },
-  { id: 'vault', name: 'Pale Vault', system: 'pale', x: 3880, y: 1620, value: 200, blurb: 'Pale Vault: survey drones, still sealed in their cradles.' },
-  { id: 'signal', name: 'Frozen Signal', system: 'pale', x: 3060, y: 1080, value: 180, blurb: 'Frozen Signal: a distress call, answered far too late.' },
+  { id: 'relay', name: 'Ancient Relay', system: 'vela', x: 1620, y: 1780, value: 150, revealsAll: true, blurb: 'Ancient Relay: it wakes, and every hidden site answers on your scope.' },
+  { id: 'gate', name: 'Warp Gate', system: 'vela', x: 3180, y: 1120, value: 100, warp: { x: 3240, y: 1740 }, blurb: 'Warp Gate: the old lane still works — it throws you to the Pale Verge.' },
+  { id: 'shield-vela', name: 'Shield Cell', system: 'vela', x: 2320, y: 1920, value: 40, shield: true, blurb: 'Shield Cell: a charged lattice — it will eat one asteroid hit for you.' },
+  { id: 'meridian', name: 'SS Meridian', system: 'pale', x: 3620, y: 1180, value: 260, blurb: 'SS Meridian: a sleeper ship, crew logs untouched for a century.' },
+  { id: 'choir', name: 'The Choir Stone', system: 'pale', x: 3300, y: 1820, value: 420, blurb: 'The Choir Stone: it hums one note, and the note is a map.' },
+  { id: 'vault', name: 'Pale Vault', system: 'pale', x: 3880, y: 1620, value: 240, blurb: 'Pale Vault: survey drones, still sealed in their cradles.' },
+  { id: 'signal', name: 'Frozen Signal', system: 'pale', x: 3060, y: 1080, value: 220, blurb: 'Frozen Signal: a distress call, answered far too late.' },
 ];
 
 export const ASTEROID_BELTS = [
   { x0: 1500, y0: 950, x1: 1900, y1: 1700, count: 8 },
-  { x0: 2600, y0: 900, x1: 3100, y1: 2000, count: 11 },
+  { x0: 2600, y0: 900, x1: 3100, y1: 2000, count: 13 },
 ];

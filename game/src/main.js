@@ -8,11 +8,12 @@
 // that scene instead of running the loop, paints it twice and sets
 // window.__shotReady for a screenshot.
 
-import { STEP } from './config.js';
+import { SHIP, STEP } from './config.js';
 import { createRandom } from './random.js';
 import {
   createWorld, EVENT_DENIED, EVENT_DISCOVER, EVENT_HIT, EVENT_OVER,
-  EVENT_PICKUP, EVENT_REFUEL, EVENT_RESCUE, EVENT_SCAN,
+  EVENT_PICKUP, EVENT_REFUEL, EVENT_RESCUE, EVENT_REVEAL, EVENT_SCAN,
+  EVENT_SHIELD,
 } from './world.js';
 import {
   ACTION_CONFIRM, ACTION_MUTE, ACTION_PAUSE, ACTION_RESCUE, ACTION_SCAN,
@@ -90,7 +91,9 @@ function runGame() {
     }
     if (events & EVENT_PICKUP) audio.pickup();
     if (events & EVENT_HIT) audio.hit();
+    if (events & EVENT_SHIELD) audio.shield();
     if (events & EVENT_SCAN) audio.scan();
+    if (events & EVENT_REVEAL) audio.reveal();
     if (events & EVENT_RESCUE) audio.scan();
     if (events & EVENT_DENIED) audio.denied();
     if (events & EVENT_REFUEL && world.state.elapsed - lastRefuelSound > 0.8) {
@@ -154,7 +157,8 @@ function runGame() {
       braking: input.braking(),
     };
     const events = world.step(STEP, controls);
-    audio.setThrust(screen === 'play' && controls.thrusting && world.state.fuel > 0);
+    const speed = Math.hypot(world.state.ship.vx, world.state.ship.vy);
+    audio.setThrust(screen === 'play' && controls.thrusting && world.state.fuel > 0, speed / SHIP.maxSpeed);
     react(events);
     if (events & EVENT_OVER) endGame();
   }

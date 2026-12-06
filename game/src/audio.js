@@ -86,30 +86,35 @@ export function createAudio() {
     isMuted() {
       return muted;
     },
-    /** A continuous engine hum while thrusting; call every frame. */
-    setThrust(on) {
+    /** A continuous engine hum while thrusting; call every frame. `level`
+     * is 0..1 of top speed: the hum rises in pitch as the ship goes faster. */
+    setThrust(on, level = 0.5) {
       if (!ensure()) return;
       try {
+        const pitch = 52 + Math.max(0, Math.min(1, level)) * 46;
+        const cutoff = 320 + Math.max(0, Math.min(1, level)) * 380;
         if (on && !thrustNodes) {
           const osc = context.createOscillator();
           osc.type = 'sawtooth';
-          osc.frequency.value = 52;
+          osc.frequency.value = pitch;
           const filter = context.createBiquadFilter();
           filter.type = 'lowpass';
-          filter.frequency.value = 320;
+          filter.frequency.value = cutoff;
           const gain = context.createGain();
           gain.gain.value = muted ? 0 : 0.07;
           osc.connect(filter);
           filter.connect(gain);
           gain.connect(master);
           osc.start();
-          thrustNodes = { osc, gain };
+          thrustNodes = { osc, filter, gain };
         } else if (!on && thrustNodes) {
           const nodes = thrustNodes;
           thrustNodes = null;
           nodes.gain.gain.setTargetAtTime(0, context.currentTime, 0.05);
           nodes.osc.stop(context.currentTime + 0.3);
         } else if (thrustNodes) {
+          thrustNodes.osc.frequency.setTargetAtTime(pitch, context.currentTime, 0.08);
+          thrustNodes.filter.frequency.setTargetAtTime(cutoff, context.currentTime, 0.08);
           thrustNodes.gain.gain.value = muted ? 0 : 0.07;
         }
       } catch {
@@ -120,10 +125,21 @@ export function createAudio() {
       tone(1180, 320, 0.55, 'sine', 0.22);
       tone(1560, 420, 0.4, 'sine', 0.1, 0.08);
     },
+    /** The scan's answer: a rising chime when it lights a site up. */
+    reveal() {
+      tone(1560, 1560, 0.12, 'sine', 0.14);
+      tone(2093, 2093, 0.22, 'sine', 0.12, 0.1);
+    },
     discover() {
       tone(523, 523, 0.16, 'triangle', 0.2);
       tone(659, 659, 0.16, 'triangle', 0.2, 0.12);
       tone(784, 784, 0.3, 'triangle', 0.22, 0.24);
+      tone(1046, 1046, 0.34, 'triangle', 0.18, 0.36);
+    },
+    /** The shield lattice eating a rock: a metallic thud, no damage. */
+    shield() {
+      tone(440, 220, 0.2, 'triangle', 0.18);
+      noiseBurst(0.1, 0.12, 2000);
     },
     pickup() {
       tone(880, 1320, 0.12, 'sine', 0.16);

@@ -23,6 +23,8 @@ export const EVENT_SCAN = 16;
 export const EVENT_REFUEL = 32;
 export const EVENT_RESCUE = 64;
 export const EVENT_DENIED = 128;
+export const EVENT_SHIELD = 256;
+export const EVENT_REVEAL = 512;
 
 const START = { x: 760, y: 1250, angle: -0.25 };
 
@@ -57,6 +59,10 @@ export function createWorld(random) {
     overReason: '',
     banner: null,
     particles,
+    /** A charged lattice from a Shield Cell: true until it eats one hit. */
+    shield: false,
+    /** Mission time of the last asteroid hit, for the flash and shake. */
+    hitFlash: -1,
     /** Seconds spent out of fuel, stopped and undocked: past 8, the run ends. */
     adrift: 0,
   };
@@ -92,6 +98,8 @@ export function createWorld(random) {
     state.overReason = '';
     state.banner = null;
     state.adrift = 0;
+    state.shield = false;
+    state.hitFlash = -1;
     log.add(state.clockLeft, 'Expedition started. Lantern Station behind you — go find something worth selling.', LOG_INFO);
   }
 
@@ -125,13 +133,35 @@ export function createWorld(random) {
       state.credits += site.value;
       state.banner = { title: site.name, sub: `Surveyed — +${site.value} credits`, until: state.elapsed + 2.6 };
     }
-    if (site.reveals) {
+    if (site.shield) {
+      state.shield = true;
+      log.add(state.clockLeft, `${site.blurb} One asteroid hit, on the house.`, LOG_GOOD);
+    } else if (site.revealsAll) {
+      let lit = 0;
+      for (const other of map.sites) {
+        if (!other.found && !other.revealed) {
+          other.revealed = true;
+          lit += 1;
+        }
+      }
+      log.add(state.clockLeft, `${site.blurb} ${lit} hidden site${lit === 1 ? '' : 's'} now on your scope.`, LOG_GOOD);
+    } else if (site.warp) {
+      burst(ship.state.x, ship.state.y, '#c9b8ff', 18, 120);
+      ship.state.x = site.warp.x;
+      ship.state.y = site.warp.y;
+      ship.state.vx = 0;
+      ship.state.vy = 0;
+      burst(ship.state.x, ship.state.y, '#c9b8ff', 18, 120);
+      log.add(state.clockLeft, `${site.blurb} The lane throws you across the dark.`, LOG_GOOD);
+      state.banner = { title: site.name, sub: 'Jumped to the Pale Verge', until: state.elapsed + 2.6 };
+    } else if (site.reveals) {
       map.knownSystems.add(site.reveals);
       log.add(state.clockLeft, `${site.blurb} The far system is on your charts now.`, LOG_GOOD);
     } else {
       log.add(state.clockLeft, site.blurb, LOG_GOOD);
     }
-    burst(site.x, site.y, '#8be9a8', 16, 90);
+    burst(site.x, site.y, '#8be9a8', 24, 100);
+    burst(site.x, site.y, '#f2c94c', 10, 70);
     return events;
   }
 
@@ -140,7 +170,8 @@ export function createWorld(random) {
     state.overReason = reason;
     // Credits are whole numbers to the player: refuelling charges fractional
     // amounts per step, so the score banks the floored total.
-    state.score = Math.floor(state.credits) + state.discoveries * SCORE.perDiscovery + Math.max(0, state.hull) * SCORE.perHull;
+    state.score = Math.floor(state.credits) + state.discoveries * SCORE.perDiscovery + Math.max(0, state.hull) * SCORE.perHull
+      + (state.shield ? SCORE.shieldKept : 0);
     return EVENT_OVER;
   }
 
@@ -163,7 +194,7 @@ export function createWorld(random) {
       found > 0 ? `Scan: ${found} site${found > 1 ? 's' : ''} on the scope.` : 'Scan: nothing new in range. Push further out.',
       found > 0 ? LOG_INFO : LOG_WARN,
     );
-    return EVENT_SCAN;
+    return found > 0 ? EVENT_SCAN | EVENT_REVEAL : EVENT_SCAN;
   }
 
   /** Call the rescue tug: once per expedition, only when fuel is nearly gone. */
@@ -192,6 +223,19 @@ export function createWorld(random) {
     const burned = ship.step(dt, controls.turn, controls.thrusting && canThrust, controls.braking, WORLD);
     state.fuel = Math.max(0, state.fuel - burned);
     scan.step(dt);
+
+    // Exhaust trail: while the engine burns, the tail sheds hot sparks.
+    if (ship.state.flame >= 1 && particles.length < 80) {
+      const back = ship.state.angle + Math.PI;
+      const tx = ship.state.x + Math.cos(back) * 18;
+      const ty = ship.state.y + Math.sin(back) * 18;
+      particles.push({
+        x: tx, y: ty,
+        vx: Math.cos(back) * 70 + (random() - 0.5) * 40,
+        vy: Math.sin(back) * 70 + (random() - 0.5) * 40,
+        life: 0.35, maxLife: 0.35, colour: '#ff9a3c', size: 2 + random() * 2,
+      });
+    }
 
     // Passive reveal: flying close to a site shows it even without a scan.
     for (const site of map.sites) {
@@ -266,8 +310,20 @@ export function createWorld(random) {
       if (ship.state.invulnerable > 0) continue;
       const d = distance(ship.state.x, ship.state.y, rock.x, rock.y);
       if (d < rock.radius + SHIP.radius) {
+        if (state.shield) {
+          state.shield = false;
+          ship.state.invulnerable = SHIP.invulnerable;
+          const push = Math.atan2(ship.state.y - rock.y, ship.state.x - rock.x);
+          ship.state.vx += Math.cos(push) * 120;
+          ship.state.vy += Math.sin(push) * 120;
+          burst(ship.state.x, ship.state.y, '#f2c94c', 18, 130);
+          log.add(state.clockLeft, 'Shield cell absorbed the asteroid hit. The lattice is spent.', LOG_INFO);
+          events |= EVENT_SHIELD;
+          continue;
+        }
         state.hull = Math.max(0, state.hull - HULL.asteroidHit);
         ship.state.invulnerable = SHIP.invulnerable;
+        state.hitFlash = state.elapsed;
         const push = Math.atan2(ship.state.y - rock.y, ship.state.x - rock.x);
         ship.state.vx += Math.cos(push) * 160;
         ship.state.vy += Math.sin(push) * 160;

@@ -138,7 +138,7 @@ export function createHud(canvas, view) {
 
     // Discoveries.
     text('FINDS', 596, 24, 13, PALETTE.muted, 'left', 700);
-    text(foundLabel(`${state.discoveries}/9`), 596, 44, 20, PALETTE.text, 'left', 700);
+    text(foundLabel(`${state.discoveries}/${state.map.sites.length}`), 596, 44, 20, PALETTE.text, 'left', 700);
 
     // Mission clock, right.
     const low = state.clockLeft < 60;
@@ -306,7 +306,11 @@ export function createHud(canvas, view) {
       drawPanel('STARLIGHT SALVAGE', [
         'Six minutes. Three systems. One salvage ship, low on fuel and',
         'long on nerve. Scan the dark, survey what you find, and bring',
-        'the cargo home before the clock runs out.',
+        'the cargo home before the clock runs out. Thirteen sites out there —',
+        'the Choir Stone pays best, but the Pale Verge is a long, hot run.',
+        '',
+        'New gear: the Ancient Relay lights every site, the Warp Gate',
+        'throws you to the Verge, and a Shield Cell eats one rock for you.',
         '',
         'Thrust W / ↑    Steer A D / ← →    Brake S / ↓',
         'Scan E    Rescue tug R    Pause P    Mute M',
@@ -329,10 +333,12 @@ export function createHud(canvas, view) {
           : 'The clock ran out. The expedition is over.',
         '',
         `Salvage credits: ${Math.floor(state.credits)}`,
-        `Discoveries: ${state.discoveries} of 9  (+${state.discoveries * 25})`,
+        `Discoveries: ${state.discoveries} of ${state.map.sites.length}  (+${state.discoveries * 25})`,
         `Hull bonus: ${Math.max(0, Math.floor(state.hull))}`,
+        state.shield ? 'Shield cell: still armed (+10)' : '',
         '',
         `TOTAL SCORE: ${state.score}`,
+        best > 0 ? `Best haul: ${best}` : '',
       ];
       drawPanel('Expedition Complete', lines, 'Press Space or click to fly again');
     }

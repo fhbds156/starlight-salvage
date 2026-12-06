@@ -39,7 +39,17 @@ function steerTo(ship, target, maxSpeed = 300) {
   return { turn, thrusting, braking };
 }
 
-/** The nearest site the autopilot has not surveyed yet. */
+/**
+ * The nearest site the autopilot has not surveyed yet. Once the pilot
+ * picks a site it sticks to it: with two sites close together, chasing
+ * whichever is nearest each step makes the ship flip-flop between them
+ * and survey neither. It only switches when the new site is much closer,
+ * or the old one is found. The Warp Gate and the Ancient Relay are just
+ * sites to it: it flies to whichever is nearest, so their effects fire
+ * whenever it surveys them. Stickiness is by site id, so a fresh world
+ * (a new run) resolves it against its own sites.
+ */
+let stickyId = null;
 function nextTarget(world) {
   const ship = world.state.ship;
   let best = null;
@@ -52,9 +62,18 @@ function nextTarget(world) {
       best = site;
     }
   }
-  if (best !== null) return best;
-  // Everything found: loiter near the far station.
-  return world.state.map.stations[world.state.map.stations.length - 1];
+  if (best === null) {
+    stickyId = null;
+    // Everything found: loiter near the far station.
+    return world.state.map.stations[world.state.map.stations.length - 1];
+  }
+  const sticky = stickyId ? world.state.map.sites.find((s) => s.id === stickyId) : null;
+  if (sticky && !sticky.found) {
+    const stickyDist = Math.hypot(sticky.x - ship.x, sticky.y - ship.y);
+    if (bestDist > stickyDist * 0.6) return sticky;
+  }
+  stickyId = best.id;
+  return best;
 }
 
 /** Nearest station, for a fuel stop. */
@@ -114,8 +133,10 @@ export function pilotStep(world) {
     const controls = steerTo(ship, station, cruise);
     return controls;
   }
-  if (state.docked && state.fuel < 82) {
+  if (state.docked && state.fuel < 82 && state.credits > 0) {
     // Hold station: brake to a stop and let the crew refuel the ship.
+    // With no credits the crew will not fuel you: leave and go earn some
+    // instead of sitting at the dock until the clock runs out.
     return { turn: 0, thrusting: false, braking: Math.hypot(ship.vx, ship.vy) > 25 };
   }
   // Scan whenever it is ready and a hidden site is near enough to matter.
@@ -133,10 +154,14 @@ export function pilotStep(world) {
   // Dodge: a rock ahead means turning off the flight path for a moment.
   const rock = rockAhead(world, 240);
   if (rock) {
-    // Turn off the line and keep moving: stopping in a belt is worse than
-    // passing through it, and the turn alone clears most rocks.
+    // Turn away from the rock. Turning the nose alone does not change the
+    // flight path, so once the nose is off the rock line, burn: thrust
+    // along the turned nose deflects the velocity away from the rock.
+    // Thrusting before the nose is clear would only speed into the rock.
     const side = (rock.y - ship.y) * Math.cos(ship.angle) - (rock.x - ship.x) * Math.sin(ship.angle) > 0 ? -1 : 1;
-    return { turn: side, thrusting: Math.hypot(ship.vx, ship.vy) < cruise * 0.7, braking: false };
+    const toRock = Math.atan2(rock.y - ship.y, rock.x - ship.x);
+    const offRock = Math.abs(angleTo(ship.angle, toRock));
+    return { turn: side, thrusting: offRock > 0.6, braking: false };
   }
   // Close call: a rock drifting in from the side is not "ahead" of anything,
   // so check the bubble around the ship too and turn away from the nearest
