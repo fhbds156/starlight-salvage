@@ -160,8 +160,10 @@ export function createWorld(random) {
     } else {
       log.add(state.clockLeft, site.blurb, LOG_GOOD);
     }
-    burst(site.x, site.y, '#8be9a8', 24, 100);
-    burst(site.x, site.y, '#f2c94c', 10, 70);
+    // A discovery lands loud: a wide green burst with a gold core, big
+    // enough to read across the frame at a glance.
+    burst(site.x, site.y, '#8be9a8', 40, 130);
+    burst(site.x, site.y, '#f2c94c', 16, 90);
     return events;
   }
 

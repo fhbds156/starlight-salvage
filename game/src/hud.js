@@ -261,13 +261,13 @@ export function createHud(canvas, view) {
     const alpha = Math.min(1, remain / 0.6);
     context.globalAlpha = alpha;
     context.fillStyle = PALETTE.panel;
-    roundRect(VIEW.width / 2 - 260, 74, 520, 66, 10);
+    roundRect(VIEW.width / 2 - 280, 74, 560, 70, 10);
     context.fill();
     context.strokeStyle = '#8be9a8';
     context.lineWidth = 1.5;
     context.stroke();
-    text(state.banner.title, VIEW.width / 2, 102, 20, '#8be9a8', 'center', 700);
-    text(state.banner.sub, VIEW.width / 2, 126, 15, PALETTE.text, 'center');
+    text(state.banner.title, VIEW.width / 2, 104, 22, '#8be9a8', 'center', 700);
+    text(state.banner.sub, VIEW.width / 2, 128, 15, PALETTE.text, 'center');
     context.globalAlpha = 1;
   }
 

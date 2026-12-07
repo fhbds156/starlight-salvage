@@ -5,7 +5,7 @@
 // same seed always gives the same frame.
 
 import { STEP } from './config.js';
-import { EVENT_OVER, EVENT_SCAN } from './world.js';
+import { EVENT_DISCOVER, EVENT_OVER, EVENT_SCAN } from './world.js';
 
 const SAMPLE = 1 / 30;
 /** How far ahead, in seconds, the autopilot looks when it steers. */
@@ -260,12 +260,55 @@ export function stageShot(name, world) {
     playFor(world, 400);
     return { screen: world.state.over ? 'over' : 'play' };
   }
-  // Cover: play until the frame is worth showing — several finds in the
-  // log, a healthy credit figure, the ship beside a planet and actually
-  // moving (flame on, or fast enough that the trail reads) — instead of
-  // trusting a fixed clock time to land on a good moment. Falls back to
-  // 120 seconds, taking whatever the run has reached by then.
+  // Cover: a late-game discovery, caught while it lands — the banner up,
+  // the burst fresh, the log full, the ship burning toward the next site.
+  // For the first 240 seconds the frame must also have a planet in it;
+  // after that, any rich discovery moment will do. Play in short steps and
+  // watch for a survey to complete; capture just after one lands, once the
+  // run is already rich. Falls back to the earlier rich-frame rule, then to
+  // whatever the run reached by then.
   if (name === 'cover') {
+    // A planet that actually reads in the frame: its centre inside the
+    // view the camera will show around the ship.
+    function planetInFrame() {
+      const ship = world.state.ship;
+      return world.state.map.planets.some((p) => Math.abs(p.x - ship.x) < 520 && Math.abs(p.y - ship.y) < 260);
+    }
+    function frameIsClear() {
+      // A rock right on the ship would cover it; one a little off is just
+      // part of the belt scenery.
+      return !world.state.map.asteroids.some((r) => Math.hypot(r.x - world.state.ship.x, r.y - world.state.ship.y) < r.radius + 60);
+    }
+    for (let t = 0; t < 330; t += 0.1) {
+      let events = 0;
+      for (let i = 0; i < 6; i += 1) {
+        const controls = pilotStep(world);
+        events |= world.step(STEP, controls);
+        if (events & EVENT_OVER) break;
+      }
+      if (events & EVENT_OVER) break;
+      const state = world.state;
+      if ((events & EVENT_DISCOVER) && state.discoveries >= 6 && state.credits >= 600) {
+        // Catch the moment while it lasts: the banner stands for 2.6 s and
+        // the burst for 0.7 s, but the ship has to turn toward its next site
+        // before the engine burns again. Step until the flame is on, or half
+        // a second has passed, and take the frame then — the flame is a
+        // bonus, the banner is the point.
+        for (let i = 0; i < 30; i += 1) {
+          const c = pilotStep(world);
+          const ev = world.step(STEP, c);
+          if (world.state.ship.flame > 0.5 || (ev & EVENT_OVER)) break;
+        }
+        // For the first 240 seconds the frame must also have a planet in
+        // it; after that, any rich discovery moment will do, so the shot
+        // never comes back empty.
+        const wantPlanet = t < 240;
+        if (world.state.banner && (!wantPlanet || planetInFrame()) && frameIsClear()) {
+          return { screen: 'play' };
+        }
+        if (world.state.over) break;
+      }
+    }
     for (let t = 0; t < 120; t += 0.5) {
       let thrusting = false;
       let speed = 0;
