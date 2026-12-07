@@ -311,7 +311,7 @@ export function createHud(canvas, view) {
       drawPanel('STARLIGHT SALVAGE', [
         'Six minutes. Three systems. One salvage ship, low on fuel and',
         'long on nerve. Scan the dark, survey what you find, and bring',
-        'the cargo home before the clock runs out. Thirteen sites out there —',
+        'the cargo home before the clock runs out. Fourteen sites out there —',
         'the Choir Stone pays best, but the Pale Verge is a long, hot run.',
         '',
         'New gear: the Ancient Relay lights every site, the Warp Gate',

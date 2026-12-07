@@ -133,6 +133,7 @@ export const SITES = [
   { id: 'choir', name: 'The Choir Stone', system: 'pale', x: 3300, y: 1820, value: 420, blurb: 'The Choir Stone: it hums one note, and the note is a map.' },
   { id: 'vault', name: 'Pale Vault', system: 'pale', x: 3880, y: 1620, value: 240, blurb: 'Pale Vault: survey drones, still sealed in their cradles.' },
   { id: 'signal', name: 'Frozen Signal', system: 'pale', x: 3060, y: 1080, value: 220, blurb: 'Frozen Signal: a distress call, answered far too late.' },
+  { id: 'silence', name: 'The Long Silence', system: 'pale', x: 3480, y: 2050, value: 200, blurb: 'The Long Silence: a listening post, still tuned to a dead star\'s song.' },
 ];
 
 export const ASTEROID_BELTS = [

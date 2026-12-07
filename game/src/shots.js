@@ -241,17 +241,17 @@ export function stageShot(name, world) {
   }
   if (name === 'verge') {
     // Play until the ship is actually in the far system, with a few finds
-    // behind it — a frame of the ship refuelling at Driftworks is not a
-    // picture of the Pale Verge. Falls back to 300 seconds.
-    for (let t = 0; t < 300; t += 0.5) {
+    // behind it and the Pale planet itself in frame — a frame of the ship
+    // refuelling at Driftworks, or of Ember and Vela Prime, is not a
+    // picture of the Pale Verge. Falls back to 350 seconds.
+    for (let t = 0; t < 350; t += 0.5) {
       playFor(world, 0.5);
       const state = world.state;
-      // Close to a Pale Verge site, not just within 800 px of its star:
-      // the star's radius covers the belt and the edge of Vela, and a frame
-      // there is a picture of Vela, not of the Verge.
-      const nearPaleSite = state.map.sites.some((s) => s.system === 'pale'
-        && Math.hypot(s.x - state.ship.x, s.y - state.ship.y) < 420);
-      if (state.discoveries >= 4 && nearPaleSite) break;
+      // The Pale planet, large in frame: that is what makes the shot the
+      // far system, not just a site that happens to sit in it.
+      const pale = state.map.planets.find((p) => p.system === 'pale');
+      const planetInFrame = pale && Math.abs(pale.x - state.ship.x) < 520 && Math.abs(pale.y - state.ship.y) < 260;
+      if (state.discoveries >= 5 && planetInFrame) break;
       if (state.over) break;
     }
     return { screen: 'play' };

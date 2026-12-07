@@ -1,1 +1,1 @@
-[{"name": "1-cover.jpg", "query": "?shot=cover&seed=99"}, {"name": "2-scan.jpg", "query": "?shot=scan&seed=12"}, {"name": "3-verge.jpg", "query": "?shot=verge&seed=7"}, {"name": "4-end.jpg", "query": "?shot=end&seed=7"}]
+[{"name":"1-cover.jpg","query":"?shot=cover&seed=1"},{"name":"2-scan.jpg","query":"?shot=scan&seed=12"},{"name":"3-verge.jpg","query":"?shot=verge&seed=29"},{"name":"4-end.jpg","query":"?shot=end&seed=13"}]

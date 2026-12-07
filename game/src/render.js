@@ -107,6 +107,10 @@ export function createRenderer(canvas) {
     // Under the log panel the text would be unreadable: skip it.
     const panel = { x0: 958, y0: 58, x1: 1272, y1: 302 };
     if (cx + w / 2 + 6 > panel.x0 && cx - w / 2 - 6 < panel.x1 && cyButtons - 14 < panel.y1 && cyButtons > panel.y0) return false;
+    // Under the minimap panel the text would be half-covered: skip it.
+    // (Mirrors hud.js MAP: x 16, y 556, 212x148.)
+    const map = { x0: 16, y0: 556, x1: 228, y1: 704 };
+    if (cx + w / 2 + 6 > map.x0 && cx - w / 2 - 6 < map.x1 && cyButtons + 5 > map.y0 && cyButtons - 15 < map.y1) return false;
     context.fillStyle = 'rgba(5, 7, 15, 0.55)';
     context.beginPath();
     context.roundRect(cx - w / 2 - 6, cyButtons - 15, w + 12, 20, 5);
